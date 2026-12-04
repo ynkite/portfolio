@@ -92,12 +92,13 @@
 
   /* 밀기: 위로나 왼쪽으로 밀면 다음 장 */
   let tx = 0, ty = 0, on = false;
-  deck.addEventListener('touchstart', e => { on = e.touches.length === 1; tx = e.touches[0].clientX; ty = e.touches[0].clientY }, { passive: true });
+  let strip = false;   /* 옆으로 미는 띠(휴대폰 캡처 셋) 안에서 시작한 손짓은 좌우로 장을 넘기지 않는다 */
+  deck.addEventListener('touchstart', e => { on = e.touches.length === 1; tx = e.touches[0].clientX; ty = e.touches[0].clientY; const r = e.target.closest('.row.ph3'); strip = !!r && getComputedStyle(r).overflowX === 'auto' && r.scrollWidth > r.clientWidth + 1 }, { passive: true });
   deck.addEventListener('touchend', e => {
     if (!paged || !on) return; on = false;
     const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty, ax = Math.abs(dx), ay = Math.abs(dy);
     if (Math.max(ax, ay) < 45 || (window.visualViewport && visualViewport.scale > 1.01)) return;
-    if (ay > ax * 1.2) step(dy < 0 ? 1 : -1); else if (ax > ay * 1.2) step(dx < 0 ? 1 : -1);
+    if (ay > ax * 1.2) step(dy < 0 ? 1 : -1); else if (ax > ay * 1.2 && !strip) step(dx < 0 ? 1 : -1);
   }, { passive: true });
 
   steps.forEach((a, k) => a.addEventListener('click', e => { if (!paged) return; e.preventDefault(); go(units.findIndex(u => u.closest('.scr') === scrs[k])) }));
@@ -112,6 +113,10 @@
     bs.forEach((b, k) => b.addEventListener('click', () => sel(k)));
     sel(0);
   });
+
+  /* 영상: 처음에는 재생 단추만 보이고, 누르면 조작 막대와 함께 재생한다. JS 가 없으면 조작 막대가 처음부터 보인다 */
+  $$('.wf > video[controls]').forEach(v => { v.removeAttribute('controls'); const b = document.createElement('button'); b.type = 'button'; b.className = 'play'; b.setAttribute('aria-label', '영상 재생');
+    b.addEventListener('click', () => { v.controls = true; b.remove(); v.play() }); v.after(b) });
 
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => setup(), 120) });
   addEventListener('load', fitAll);

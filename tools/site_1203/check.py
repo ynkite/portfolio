@@ -18,6 +18,7 @@ PROBE = """(W) => {
   for (const e of u.querySelectorAll('*')) {
     const cs = getComputedStyle(e); if (cs.display === 'none' || cs.display === 'contents' || cs.visibility === 'hidden') continue;
     if (e.closest('svg') && e.tagName !== 'svg') continue;
+    const hs = e.closest('.row.ph3'); if (hs && hs !== e && getComputedStyle(hs).overflowX === 'auto' && hs.scrollWidth > hs.clientWidth + 1) continue;   /* 옆으로 미는 띠 안은 일부러 밖에 둔 것 */
     const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue;
     if (b.left < box.left - 1 || b.right > box.right + 1 || b.top < box.top - 1 || b.bottom > box.bottom + 1)
       bad.push(e.tagName + '.' + (e.className.baseVal ?? e.className) + ' ' + [b.left, b.top, b.right, b.bottom].map(Math.round).join(','));
@@ -28,6 +29,7 @@ PROBE = """(W) => {
   const lap = [];
   for (let a = 0; a < T.length && lap.length < 4; a++) for (let b = a + 1; b < T.length; b++) {
     if (T[a].contains(T[b]) || T[b].contains(T[a])) continue;
+    if (T[a].matches('.wf .play') || T[b].matches('.wf .play')) continue;   /* 영상 위 재생 단추는 일부러 겹침 */
     const cr = T[a].closest('.cover .row'); if (cr && cr === T[b].closest('.cover .row')) continue;   /* 표지는 창 앞에 휴대폰을 일부러 겹침 */
     const x = T[a].getBoundingClientRect(), y = T[b].getBoundingClientRect();
     if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 3 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 3) { lap.push((T[a].textContent || T[a].tagName).trim().slice(0, 14) + ' × ' + (T[b].textContent || T[b].tagName).trim().slice(0, 14)); break }

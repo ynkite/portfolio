@@ -48,7 +48,7 @@ def text():
         html = (ROOT / f"{pg}.html").read_text(encoding="utf-8")
         body = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", html, flags=re.S)
         vis = re.sub(r"<[^>]+>", " ", body)
-        for pat, why in [("[「」『』]", "낫표"), ("wage-guard\\.n-e\\.kr", "꺼 둔 서비스 주소"), ("—|–", "줄표"), ("·", "가운뎃점")]:
+        for pat, why in [("[「」『』]", "낫표"), ("—|–", "줄표"), ("·", "가운뎃점")]:   # 월급지킴이 서비스 주소는 12-04 클로드C 표대로 넣음(대표가 서버를 켜 둘 것)
             m = re.findall(pat, vis)
             if m:
                 fail("text", f"{pg}: {why} {len(m)}곳")
@@ -59,16 +59,19 @@ def text():
 
 
 def pdf():
-    """오른쪽 위 PDF 가 12-03 미래내일판 AI에이전트 판과 같은 파일인지"""
-    src = OFFICE / "참고/지원_1112/고르기_1123/최종/미래내일판_1203"
+    """오른쪽 위 PDF 가 클로드C 최최최종_1204 판과 같은 파일인지"""
+    from urllib.parse import quote
+    src = OFFICE / "참고/지원_1112/고르기_1123/최종/최최최종_1204"
     md5 = lambda p: hashlib.md5(p.read_bytes()).hexdigest()  # noqa: E731
-    for a, b in [("이력서_AI에이전트.pdf", "assets/이력서_정상연.pdf"), ("포트폴리오_AI에이전트.pdf", "assets/포트폴리오_정상연.pdf")]:
-        if md5(src / a) != md5(ROOT / b):
-            fail("pdf", f"{b} 가 {a} 와 다름")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    for b in ["assets/%EC%9D%B4%EB%A0%A5%EC%84%9C_%EC%A0%95%EC%83%81%EC%97%B0.pdf", "assets/%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4_%EC%A0%95%EC%83%81%EC%97%B0.pdf"]:
-        if b not in html:
-            fail("pdf", f"index.html 에 {unquote(b)} 링크 없음")
+    for a in ["정상연_AI 에이전트 개발_신입_이력서_공통.pdf", "정상연_AI 에이전트 개발_신입_포트폴리오_공통.pdf"]:
+        if not (ROOT / "assets" / a).exists() or md5(src / a) != md5(ROOT / "assets" / a):
+            fail("pdf", f"assets/{a} 가 최최최종_1204 의 파일과 다름")
+        if "assets/" + quote(a) not in html:
+            fail("pdf", f"index.html 에 {a} 링크 없음")
+    for old in ["assets/이력서_정상연.pdf", "assets/포트폴리오_정상연.pdf"]:
+        if (ROOT / old).exists():
+            fail("pdf", f"옛 파일 {old} 가 남아 있음")
     if "cert-miraenaeil.jpg" not in (ROOT / "record.html").read_text(encoding="utf-8"):
         fail("pdf", "record.html 에 수료증 그림 없음")
 

@@ -13,13 +13,15 @@ import kit  # noqa: E402
 
 ROOT = kit.ROOT
 PROJECTS = [m for m in ["p_cogi", "p_triplinker", "p_agent_office", "p_wage_guard", "p_omong"] if (Path(__file__).parent / (m + ".py")).exists()]   # 메인과 위 막대에 나오는 차례
-RESUME = "assets/%EC%9D%B4%EB%A0%A5%EC%84%9C_%EC%A0%95%EC%83%81%EC%97%B0.pdf"
-PORTFOLIO = "assets/%ED%8F%AC%ED%8A%B8%ED%8F%B4%EB%A6%AC%EC%98%A4_%EC%A0%95%EC%83%81%EC%97%B0.pdf"   # 12-03 미래내일판(AI 에이전트) 18쪽
+from urllib.parse import quote
+RESUME = "assets/" + quote("정상연_AI 에이전트 개발_신입_이력서_공통.pdf")          # 클로드C 최최최종_1204 (12-04), 4쪽
+PORTFOLIO = "assets/" + quote("정상연_AI 에이전트 개발_신입_포트폴리오_공통.pdf")   # 클로드C 최최최종_1204 (12-04), 19쪽
 ICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d1d1f'/%3E"
         "%3Ctext x='32' y='44' font-size='34' font-family='system-ui,sans-serif' font-weight='700' fill='%23fff' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E")
 HEAD_JS = ("<script>(function(d){d.classList.add('js');var f=false;try{f=localStorage.getItem('view')==='flow'}catch(e){}"
            "if(!f&&!matchMedia('(max-height:480px) and (orientation:landscape)').matches)d.classList.add('paged')})(document.documentElement)</script>")
 ALLOW_RECORD = "<!-- deslop-allow wall-of-text: 경력과 교육은 이력서의 항목과 문장을 그대로 옮긴 표 -->\n"
+ALLOW_AO = "<!-- deslop-allow wall-of-text: 표지의 구분, 맡은 일, 만든 방식, 기술 줄 표는 포트폴리오 PDF 표지와 같은 표. 기술 줄이 길어 90 단어를 넘김 -->\n"
 CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="{0}"/></svg>'
 
 
@@ -52,7 +54,9 @@ def shell(pg, pages, k):
 <!-- deslop-allow diagrams: 구조와 흐름을 그림으로 보여 주는 것이 이 사이트의 본문. 상자와 화살표는 실제 구조와 흐름을 옮긴 것 -->
 <!-- deslop-allow all-caps: 한글은 대소문자가 없음, 걸린 글자는 PDF, AI, COGI 같은 약어와 이름 -->
 <!-- deslop-allow tints: 전후 막대와 사례 출처 막대가 값의 종류를 색 단계로 나눠 보임 -->
-{ALLOW_RECORD if pg["file"] == "record.html" else ""}</head>
+<!-- deslop-allow bordered-boxes: span.phf 는 휴대폰 캡처를 두른 아이폰 틀(금속 테, 검은 베젤, 옆 버튼). 포트폴리오 PDF 와 같은 기기 틀이고 꾸밈 상자가 아님 -->
+<!-- avoid-ai-design-ignore-file: K7 (포커스 표시는 assets/v3/site.css 의 :focus-visible 에 있음. 검사기는 HTML 만 읽어 못 봄) -->
+{ALLOW_RECORD if pg["file"] == "record.html" else ""}{ALLOW_AO if pg["file"] == "work/agent-office.html" else ""}</head>
 <body style="--c:{pg["c"]};--cs:{pg.get("cs", pg["c"])};--ct:{pg.get("ct", pg["c"])};--on:{pg.get("on", "#fff")}"{d}>
 <a class="skip" href="#deck">본문으로 건너뛰기</a>
 <header class="top">

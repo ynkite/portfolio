@@ -124,23 +124,62 @@ class D:
         s._G = G
         return P, W, H, fs, sfs, lh, slh, ry, rh, cw, x0
 
-    def _edge(s, e, P, vert):
+    def _via(s, e, P, vert):
         Q = {**P, **s._G}
         a, b = Q[e["a"]], Q[e["b"]]
-        ax, ay, bx, by = a["x"] + a["w"] / 2, a["y"] + a["h"] / 2, b["x"] + b["w"] / 2, b["y"] + b["h"] / 2
         via = (e["vvia"] if vert else e["via"])
         if not via and vert and e["via"]:
             via = "v" if e["via"] == "h" else "h"
         if not via:   # 옆으로 떨어져 있으면 옆으로, 아니면 위아래로
             via = "h" if (b["x"] >= a["x"] + a["w"] or a["x"] >= b["x"] + b["w"]) else "v"
+        if via == "h":
+            d = 1 if b["x"] + b["w"] / 2 > a["x"] + a["w"] / 2 else -1
+        else:
+            d = 1 if b["y"] + b["h"] / 2 > a["y"] + a["h"] / 2 else -1
+        return via, d
+
+    def _slots(s, P, vert):
+        """같은 상자의 같은 변에 닿는 선이 여럿이면 닿는 자리를 나눠 선이 겹치거나 엇갈리지 않게 한다.
+        돌려주는 값: {선 번호: (들어오는 자리, 들어오는 수, 나가는 자리, 나가는 수)}"""
+        Q = {**P, **s._G}
+        ins, outs = {}, {}
+        for i, it in enumerate(s.items):
+            if it["t"] != "edge":
+                continue
+            via, d = s._via(it, P, vert)
+            a, b = Q[it["a"]], Q[it["b"]]
+            if via == "h":
+                ins.setdefault((it["b"], via, d), []).append((a["y"], a["x"], i))
+                outs.setdefault((it["a"], via, d), []).append((b["y"], b["x"], i))
+            else:
+                ins.setdefault((it["b"], via, d), []).append((a["x"], a["y"], i))
+                outs.setdefault((it["a"], via, d), []).append((b["x"], b["y"], i))
+        R = {}
+        for grp, lst in ins.items():
+            for k, (_, _, i) in enumerate(sorted(lst)):
+                R.setdefault(i, [0, 1, 0, 1])[0:2] = [k, len(lst)]
+        for grp, lst in outs.items():
+            for k, (_, _, i) in enumerate(sorted(lst)):
+                R.setdefault(i, [0, 1, 0, 1])[2:4] = [k, len(lst)]
+        return R
+
+    def _edge(s, e, P, vert, slot=(0, 1, 0, 1)):
+        Q = {**P, **s._G}
+        a, b = Q[e["a"]], Q[e["b"]]
+        ax, ay, bx, by = a["x"] + a["w"] / 2, a["y"] + a["h"] / 2, b["x"] + b["w"] / 2, b["y"] + b["h"] / 2
+        via, d = s._via(e, P, vert)
+        ki, ni, ko, no = slot
         s0 = 11 if e["both"] else 5
         if via == "h":
-            d = 1 if bx > ax else -1
             sx, ex = (a["x"] + a["w"] + s0, b["x"] - 11) if d > 0 else (a["x"] - s0, b["x"] + b["w"] + 11)
             sy, ey = ay, by
-            if a["y"] + 8 <= by <= a["y"] + a["h"] - 8:
+            if ni > 1:
+                ey = b["y"] + b["h"] * (ki + 1) / (ni + 1)
+            if no > 1:
+                sy = a["y"] + a["h"] * (ko + 1) / (no + 1)
+            if ni == 1 and no == 1 and a["y"] + 8 <= by <= a["y"] + a["h"] - 8:
                 sy = by
-            elif b["y"] + 8 <= ay <= b["y"] + b["h"] - 8:
+            elif ni == 1 and no == 1 and b["y"] + 8 <= ay <= b["y"] + b["h"] - 8:
                 ey = ay
             rot = 0 if d > 0 else 180
             if abs(sy - ey) < 1:
@@ -151,12 +190,15 @@ class D:
                 path = f"M{sx:.1f},{sy:.1f} C{mx:.1f},{sy:.1f} {mx:.1f},{ey:.1f} {ex:.1f},{ey:.1f}"
                 lx, ly, anc = ex - 2 * d, ey - 9, ("end" if d > 0 else "start")
         else:
-            d = 1 if by > ay else -1
             sy, ey = (a["y"] + a["h"] + s0, b["y"] - 11) if d > 0 else (a["y"] - s0, b["y"] + b["h"] + 11)
             sx, ex = ax, bx
-            if a["x"] + 8 <= bx <= a["x"] + a["w"] - 8:
+            if ni > 1:
+                ex = b["x"] + b["w"] * (ki + 1) / (ni + 1)
+            if no > 1:
+                sx = a["x"] + a["w"] * (ko + 1) / (no + 1)
+            if ni == 1 and no == 1 and a["x"] + 8 <= bx <= a["x"] + a["w"] - 8:
                 sx = bx
-            elif b["x"] + 8 <= ax <= b["x"] + b["w"] - 8:
+            elif ni == 1 and no == 1 and b["x"] + 8 <= ax <= b["x"] + b["w"] - 8:
                 ex = ax
             rot = 90 if d > 0 else 270
             if abs(sx - ex) < 1:
@@ -199,9 +241,10 @@ class D:
                 o.append(f'<text class="lt" x="14" y="{ry[r] + rh[r] / 2 + 5:.1f}" font-size="14" font-weight="800">{escape(t)}</text>')
         # 2 선, 3 상자 (움직임 차례는 정의한 차례)
         eo, bo = [], []
+        slots = s._slots(P, vert)
         for i, it in enumerate(s.items):
             if it["t"] == "edge":
-                path, heads, (lx, ly, anc) = s._edge(it, P, vert)
+                path, heads, (lx, ly, anc) = s._edge(it, P, vert, slots.get(i, (0, 1, 0, 1)))
                 d = " d" if it["kind"] == "dash" else ""
                 pl = "" if d else ' pathLength="1"'
                 g = f'<g class="e" style="--i:{i}"><path class="ln{d}" d="{path}"{pl}/>'
@@ -459,4 +502,10 @@ if __name__ == "__main__":   # 스스로 확인: 글자 감싸기와 화살표 �
     assert d.render().count("<rect") == 2 and "&amp;" in D(alt="a&b").box("x", 0, 0, "a").render()
     t = Line([("10.05", "시작"), ("11.29", "끝", None, "f")], alt="t")
     assert t.render().count("<circle") == 2 and "t-f" in t.render(True) and Bars([("D 30", 30, "처음", None, "n")]).render().count("<rect") == 1
+    m = D(alt="t").box("a", 0, 0, "a").box("b", 0, 1, "b").box("c", 1, 0, "c").edge("a", "c").edge("b", "c")
+    Pm, *_ = m._layout(False)
+    sl = m._slots(Pm, False)
+    e1 = m._edge(m.items[3], Pm, False, sl[3])[1][0][1]
+    e2 = m._edge(m.items[4], Pm, False, sl[4])[1][0][1]
+    assert e1 < e2 and abs(e1 - (Pm["c"]["y"] + Pm["c"]["h"] / 3)) < .1, (e1, e2)
     print("dg ok")

@@ -91,8 +91,16 @@ def _img(g, alt, lazy=True):
     return f'<img src="{src}" width="{w}" height="{h}" alt="{E(alt)}"' + (' loading="lazy"' if lazy else "") + ' decoding="async">'
 
 
+PHONE_BTNS = '<i class="l"></i><i class="l"></i><i class="l"></i><i class="r"></i>'   # 왼쪽 셋(무음, 소리 둘), 오른쪽 하나(전원). 포트폴리오 PDF 부품.py phone() 과 같은 꼴
+
+
 def _fig(kind, g, alt, cap, cls, lazy):
-    return (f'<figure class="{kind} {cls}" style="--ar:{g[1] / g[2]:.4f}"><div class="fb">{_img(g, alt, lazy)}</div>'
+    inner = _img(g, alt, lazy)
+    if kind == "ph":     # 아이폰 틀: 짙은 금속 테 + 검은 베젤 + 옆 버튼 넷. 크기는 CSS 가 칸에 맞춰 정한다
+        inner = f'<span class="phf">{inner}{PHONE_BTNS}</span>'
+    elif kind == "win":  # 옅은 판 위에 캡처 그대로(PDF 의 .wp)
+        inner = f'<span class="wf">{inner}</span>'
+    return (f'<figure class="{kind} {cls}" style="--ar:{g[1] / g[2]:.4f}"><div class="fb">{inner}</div>'
             + (f"<figcaption>{cap}</figcaption>" if cap else "") + "</figure>")
 
 
@@ -112,9 +120,10 @@ def row(*items):
     return '<div class="row">' + "".join(items) + "</div>"
 
 
-def video(src, poster, label):
-    return (f'<figure class="win fit" style="--ar:{poster[1] / poster[2]:.4f}"><div class="fb"><video controls preload="none" playsinline '
-            f'poster="{poster[0]}" aria-label="{E(label)}"><source src="{src}" type="video/mp4"></video></div></figure>')
+def video(src, poster, label, cap=None, cls="fit"):
+    return (f'<figure class="win {cls}" style="--ar:{poster[1] / poster[2]:.4f}"><div class="fb"><span class="wf"><video controls preload="none" playsinline '
+            f'poster="{poster[0]}" aria-label="{E(label)}"><source src="{src}" type="video/mp4"></video></span></div>'
+            + (f"<figcaption>{cap}</figcaption>" if cap else "") + "</figure>")
 
 
 # ---- 도식 ----
@@ -144,7 +153,8 @@ def meter(rows, legend=("고치기 전", "고친 뒤")):
 def sw(items, cls="", lab="고르기"):
     """items: (단추 글, 칸 html, 단추 class). 단추를 누르면 그 칸만 보인다. JS 가 없으면 다 보인다."""
     bs = "".join(f'<button type="button" data-sw-b class="{c}" aria-pressed="false">{b}</button>' for b, _, c in items)
-    ps = "".join(p.replace("<figure", "<figure data-sw-p", 1) if p.startswith("<figure") else f"<div data-sw-p class=\"swp\">{p}</div>" for _, p, _ in items)
+    ps = "".join(p.replace("<figure", "<figure data-sw-p", 1) if p.startswith("<figure") else p.replace('<div class="swp alt2">', '<div data-sw-p class="swp alt2">', 1) if p.startswith('<div class="swp alt2">')
+                 else f"<div data-sw-p class=\"swp\">{p}</div>" for _, p, _ in items)
     return f'<div class="swbox {cls}" data-sw><div class="swb" role="group" aria-label="{lab}">{bs}</div>{ps}</div>'
 
 
@@ -155,10 +165,17 @@ def eq(rows, note=None):
 
 
 def gal(items, lab="화면 고르기"):
-    """items: (단추 글, 'win'|'ph', 그림, alt, 설명)"""
+    """items: (단추 글, 'win'|'ph'|'video', 그림, alt, 설명[, 휴대폰 그림]).
+    video 는 그림 자리에 (영상 주소, 포스터 그림). 휴대폰 그림을 주면 휴대폰(390)에서는 창 캡처 대신 그 그림을 아이폰 틀로 보인다."""
     out = []
-    for b, kind, g, alt, note in items:
-        f = (win if kind == "win" else ph)(g, alt, note, cls="fit swp")
+    for it in items:
+        b, kind, g, alt, note = it[:5]
+        if kind == "video":
+            f = video(g[0], g[1], alt, note, cls="fit swp")
+        else:
+            f = (win if kind == "win" else ph)(g, alt, note, cls="fit swp")
+        if len(it) > 5 and it[5]:
+            f = '<div class="swp alt2">' + f.replace(' swp"', '"', 1) + ph(it[5], alt, note, cls="fit").replace('<figure class="ph fit"', '<figure class="ph fit alt-ph"', 1) + "</div>"
         out.append((b, f, ""))
     return sw(out, lab=lab)
 

@@ -90,14 +90,37 @@ html:not(.js) .docs button{display:none}
 .tb thead th{font-weight:800;border-bottom:.2rem solid var(--ink)}
 .tb td:first-child{font-weight:700}
 
-/* 그림 틀 */
+/* 그림 틀: 포트폴리오 PDF(쪽.css .wp, .ph)와 같은 꼴.
+   창 캡처(.wf)는 옅은 판 위에 캡처 그대로(판 모서리 1rem, 안쪽 1.3rem, 그림 모서리 .65rem, 1px 선).
+   휴대폰(.phf)은 짙은 금속 테 + 검은 베젤 + 옆 버튼 넷(왼쪽 셋, 오른쪽 하나), 모서리는 바깥 너비의 0.15.
+   크기는 그림이 든 칸(.fb)의 컨테이너 단위로 정하므로 화면 크기가 달라도 비율이 같다. */
 figure{min-width:0}
 figcaption{margin-top:.8rem;font-size:var(--f-t);line-height:1.5;color:var(--sub)}
-.win{background:var(--tray);border-radius:1.2rem;padding:.8rem}
-.win img,.win video{border-radius:.5rem;width:100%;outline:1px solid oklch(0 0 0 / .1);outline-offset:-1px}
+.fb{container-type:inline-size}
+.wf{--p:1.3rem;display:block;width:var(--ow,100cqw);padding:var(--p);background:var(--tray);border-radius:1rem;box-sizing:border-box}
+.wf img,.wf video{display:block;width:100%;border-radius:.65rem;outline:1px solid #d2d2d7;outline-offset:-1px}
+/* 영상: 재생 단추만 보이고, 누르면 브라우저 조작 막대가 나온다 */
+.wf{position:relative}
+.wf .play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:7.2rem;height:7.2rem;border-radius:50%;background:rgba(0,0,0,.62);box-shadow:0 0 0 .3rem rgba(255,255,255,.6)}
+.wf .play::before{content:"";position:absolute;left:54%;top:50%;translate:-50% -50%;border:1.6rem solid transparent;border-left:2.6rem solid #fff;border-right:0}
+@media (hover:hover){.wf .play:hover{background:rgba(0,0,0,.8)}}
 .win figcaption{padding:0 .4rem .2rem}
-.ph img{border:.7rem solid var(--ink);border-radius:2.8rem;background:var(--ink);width:100%}
+/* 화면 높이만큼만 찍힌 캡처: 아래를 옅게 해 이어진다는 것을 보임 */
+.cut .wf img{mask-image:linear-gradient(#000 78%,transparent 99%)}
+.phf{--b:.72rem;--bd:.24rem;--e:calc(var(--b) + var(--bd));--ow:100cqw;position:relative;display:block;width:var(--ow);padding:var(--b);
+  background:#0b0b0c;border:var(--bd) solid #3a3a3f;border-radius:calc(var(--ow) * .15);box-sizing:border-box}
+.phf img{display:block;width:100%;border-radius:calc(var(--ow) * .15 - var(--e))}
+.phf i{position:absolute;width:.32rem;background:#3a3a3f;border-radius:.16rem}
+.phf i.l{left:calc(-1 * var(--bd) - .3rem)}
+.phf i.r{right:calc(-1 * var(--bd) - .3rem);top:27%;height:10.5%}
+.phf i.l:nth-child(2){top:17%;height:3.5%}
+.phf i.l:nth-child(3){top:24.5%;height:6.5%}
+.phf i.l:nth-child(4){top:33%;height:6.5%}
 .ph figcaption{text-align:center}
+/* 창 캡처와 휴대폰 캡처를 같이 둔 칸: 휴대폰(390)에서만 휴대폰 캡처를 보인다 */
+.alt2{display:flex;flex-direction:column;min-height:0;min-width:0}
+.alt2>.alt-ph{display:none}
+.alt2>.win{flex:0 1 auto}
 .cert img{border:1px solid var(--rule)}
 .shots{display:flex;gap:3rem;align-items:flex-end}
 .shots .win{flex:1 1 0}
@@ -123,7 +146,7 @@ figcaption{margin-top:.8rem;font-size:var(--f-t);line-height:1.5;color:var(--sub
 .dg .gt,.dg .lt{fill:var(--sub)}
 .dg .el{fill:var(--sub);stroke:#fff;stroke-width:4;paint-order:stroke}
 .dg .ml{fill:var(--ink);stroke:var(--dgbg,#fff);stroke-width:5;paint-order:stroke}
-.key{display:flex;flex-wrap:wrap;gap:.6rem 2rem;font-size:var(--f-t);color:var(--sub);margin-top:1.2rem;justify-content:center}
+.key{display:flex;flex-wrap:wrap;gap:.6rem 2rem;font-size:var(--f-s);color:var(--ink);margin-top:1.2rem;justify-content:center}
 .key span{display:inline-flex;align-items:center;gap:.6rem}
 .key i{width:1.8rem;height:1.1rem;border:.15rem solid var(--ink);border-radius:.25rem;background:#fff}
 .key i.ai{border:.25rem solid var(--cs)}
@@ -140,7 +163,7 @@ figcaption{margin-top:.8rem;font-size:var(--f-t);line-height:1.5;color:var(--sub
 .eq{display:grid;gap:1.8rem}
 .eq p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.3rem 2.4rem;border-top:1px solid var(--rule);padding-top:1.5rem;max-width:none}
 .eq span{font-size:2.5rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.3}
-.eq b{font-size:3.3rem;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2;box-shadow:inset 0 -1rem 0 color-mix(in srgb,var(--c) 38%,#fff)}
+.eq b{font-size:3.3rem;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2;color:var(--ct)}
 .eq b::before{content:"= ";font-weight:500;color:var(--sub)}
 .eq small{grid-column:1/-1;font-size:var(--f-s);color:var(--sub)}
 .eq p.sm{display:block;border:0;padding:0}
@@ -162,7 +185,7 @@ figcaption{margin-top:.8rem;font-size:var(--f-t);line-height:1.5;color:var(--sub
 .lg i.a{background:var(--c)}
 /* 나눈 막대(사례 출처) */
 .seg{display:flex;height:3.4rem;gap:.3rem}
-.seg i{border-radius:.3rem}
+.seg i{border-radius:.3rem;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:var(--f-s);color:var(--ink)}
 .segk{display:flex;flex-wrap:wrap;gap:.5rem 2rem;font-size:var(--f-s);margin-top:.9rem}
 .segk u{display:inline-block;width:1.2rem;height:1.2rem;border-radius:.2rem;margin-right:.6rem;vertical-align:-.1em;text-decoration:none}
 
@@ -267,8 +290,10 @@ html.paged .pc.end{justify-content:flex-end}
 html.paged .fit{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;background:none;padding:0}
 html.paged .fit>.fb{flex:1 1 0;min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
 html.paged .fit>.fb>img,html.paged .fit>.fb>video{width:min(100cqw,calc(100cqh * var(--ar)));height:auto;aspect-ratio:var(--ar);max-width:none}
-html.paged .fit.win>.fb>img,html.paged .fit.win>.fb>video{width:min(100cqw - 1.6rem,calc((100cqh - 1.6rem) * var(--ar)));border-radius:.5rem;outline:.8rem solid var(--tray);outline-offset:0;box-shadow:0 0 0 calc(.8rem + 1px) oklch(0 0 0 / .06)}
-html.paged .fit.ph>.fb>img{border-width:.6rem;border-radius:2.4rem;box-sizing:border-box}
+/* 틀이 있는 그림: 틀 바깥 너비가 칸의 너비와 높이(비율로 환산) 가운데 작은 쪽 */
+html.paged .fit>.fb>.wf{--ow:min(100cqw,calc((100cqh - 2 * var(--p)) * var(--ar) + 2 * var(--p)))}
+html.paged .fit>.fb>.phf{--ow:min(100cqw,calc((100cqh - 2 * var(--e)) * var(--ar) + 2 * var(--e)))}
+html.paged .fit>.fb>.wf>img,html.paged .fit>.fb>.wf>video,html.paged .fit>.fb>.phf>img{aspect-ratio:var(--ar);height:auto}
 html.paged .fit>.fb>.dg{width:min(100cqw,calc(100cqh * var(--r)),calc(var(--w) * 1.45));margin:0}
 html.paged .dgw:not(.fit) .dg{width:min(100%,calc(var(--w) * 1.3))}
 html.paged .fit>figcaption{flex:none;text-align:center}
@@ -279,12 +304,14 @@ html.paged .row>*{min-width:0}
 html.paged .row>.fit.ph{flex:0 1 26%}
 html.paged .row.ph3>.fit.ph{flex:1 1 0}
 html.paged .swbox{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:1.6rem}
+html.paged .alt2{flex:1 1 0}
+html.paged .alt2>.alt-ph{display:none}
 html.paged .pc>.swbox+*{margin-top:1.6rem}
 
 /* 글이 적은 장(가로 화면)은 글자를 한 단계 키운다 */
 @media (min-aspect-ratio:1/1){html.paged .scr.big{--f-s:1.9rem;--f-t:1.6rem;--f-b:2.05rem}html.paged .big .pc h3{font-size:2.2rem}html.paged .big .dated li{grid-template-columns:17.5rem minmax(0,1fr)}html.paged .big .cv>div{grid-template-columns:19.5rem minmax(0,1fr)}}
 /* 도식 받침: 프로젝트 색을 옅게 깐 면 */
-html.paged .dgw.fit{--dgbg:color-mix(in srgb,var(--c) 6%,#fff);background:var(--dgbg);border-radius:1.6rem;padding:2.4rem 2.4rem 1.4rem}
+html.paged .dgw.fit{--dgbg:color-mix(in srgb,var(--c) 6%,#fff);background:var(--dgbg);border-radius:.6rem;padding:2.4rem 2.4rem 1.4rem}
 html.paged .dgw.fit .el{stroke:var(--dgbg)}
 html.paged .dgw.fit .key{margin-top:1.4rem}
 /* 도식을 위에 크게, 글은 아래 */
@@ -301,14 +328,19 @@ html.paged .cover .p2 .pc{padding:var(--pad-y) max(var(--pad-x),calc((100vw - 14
 /* 표지 그림(가로 화면): 큰 창 앞에 휴대폰을 겹쳐 놓는다 */
 @media (min-aspect-ratio:1/1){
   html.paged .cover .row:has(>.win){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:0}
-  html.paged .cover .row>.win{grid-column:1/10;grid-row:1}
-  html.paged .cover .row:has(>.win)>.fit.ph{grid-column:10/13;grid-row:1;z-index:1}
-  html.paged .cover .row:has(>.win)>.fit.ph>.fb{flex:0 0 34rem;margin-block:auto;translate:-1.2rem 4rem}
-  html.paged .cover .row>.fit.ph>.fb>img{box-shadow:0 1.6rem 3.2rem -1.2rem oklch(0 0 0 / .4)}
+  html.paged .cover .row>.win{grid-column:1/10;grid-row:1;justify-content:center}
+  html.paged .cover .row>.win>.fb{flex:0 1 auto;width:100%;aspect-ratio:var(--ar);max-height:100%;min-height:0}
+  html.paged .cover .row:has(>.win)>.fit.ph{grid-column:10/13;grid-row:1;z-index:1;justify-content:center;translate:-1.2rem 2.4rem}
+  html.paged .cover .row:has(>.win)>.fit.ph>.fb{flex:0 0 34rem}
+  html.paged .cover .row>.fit.ph>.fb>.phf{box-shadow:0 1.6rem 3.2rem -1.2rem oklch(0 0 0 / .4)}
   html.paged .cover .row:has(>.win)>.fit.ph>figcaption{text-align:right}
 }
 
 @media (min-aspect-ratio:1/1){
+  html.paged .scr.ask{grid-template-columns:5fr 8fr;grid-template-rows:auto 17rem minmax(0,1fr)}
+  html.paged .ask .p1 .pc{grid-column:1/-1;grid-row:2}
+  html.paged .ask .p2 .pc{grid-column:1;grid-row:3}
+  html.paged .ask .p3 .pc{grid-column:2;grid-row:3}
   html.paged .scr.gal{grid-template-columns:30rem minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:4rem}
   html.paged .gal .hd{grid-column:1;grid-row:1}
   html.paged .gal .pc,html.paged .gal .swbox{display:contents}
@@ -414,11 +446,17 @@ html.paged .home .lines{grid-column:1/-1;grid-row:2;align-self:end}
   html.paged .part{flex:0 0 100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:1.6rem;padding:var(--pad-y) var(--pad-x)}
   html.paged .pc{flex:1 1 0}
   html.paged .cover .part{padding:0}
+  /* 휴대폰 캡처 셋이 나란한 줄: 390 폭에서는 셋이 너무 작아져, 옆으로 미는 띠로(한 장이 72%, 다음 장이 살짝 보임) */
+  html.paged .row.ph3:has(>:nth-child(3)){overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;gap:1.2rem;padding-bottom:.4rem}
+  html.paged .row.ph3:has(>:nth-child(3))>.fit.ph{flex:0 0 72%;scroll-snap-align:center}
+  html.paged .row.ph3:has(>:nth-child(3))>.fit.ph:first-child{scroll-snap-align:start}
   html.paged .row:has(>.win){flex-direction:column}
   html.paged .row:has(>.win)>.fit.ph{flex:1.5 1 0}
+  html.paged .alt2>.win{display:none}
+  html.paged .alt2>.alt-ph{display:flex;flex:1 1 0}
   html.paged .row:not(:has(>.win))>.fit.ph{flex:1 1 0}
   html.paged .home .p2 .pc{display:flex}
-  html.paged .dgw.fit{padding:1.4rem 1rem 1rem;border-radius:1.2rem}
+  html.paged .dgw.fit{padding:1.4rem 1rem 1rem;border-radius:.5rem}
   .cols{grid-template-columns:minmax(0,1fr)}
   html.paged .cover .p1 .pc,html.paged .cover .p2 .pc{padding:3rem var(--pad-x)}
   .dg-h{display:none}
