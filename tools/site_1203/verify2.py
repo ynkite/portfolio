@@ -91,6 +91,24 @@ def nav():
     def run(b):
         ctx = b.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
         pg = ctx.new_page()
+        # 첫 화면의 프로젝트 줄 -> 그 프로젝트로 들어감 -> 뒤로 가기 -> 첫 화면
+        pg.goto(f"{BASE}/index.html", wait_until="networkidle")
+        if pg.evaluate("document.querySelectorAll('.plist a').length") != 6:
+            fail("nav", "첫 화면의 프로젝트 줄이 여섯이 아님")
+        pg.click(".plist li:nth-child(2) a")
+        pg.wait_for_url("**/work/triplinker.html", timeout=5000)
+        pg.wait_for_load_state("networkidle")
+        pg.go_back()
+        pg.wait_for_url("**/index.html", timeout=5000)
+        # #주소로 그 장이 바로 열림
+        pg.goto(f"{BASE}/work/cogi.html#bug", wait_until="networkidle")
+        pg.wait_for_timeout(200)
+        if pg.evaluate("deck.units[deck.i].id") != "bug":
+            fail("nav", f"#bug 로 열면 그 장이어야 함: {pg.evaluate('deck.units[deck.i].id')}")
+        pg.goto(f"{BASE}/record.html#certificate", wait_until="networkidle")
+        pg.wait_for_timeout(200)
+        if pg.evaluate("deck.units[deck.i].id") != "awards":
+            fail("nav", "#certificate 로 열면 수상과 자격증 장이어야 함")
         pg.goto(f"{BASE}/work/cogi.html", wait_until="networkidle")
         at = lambda: pg.evaluate("deck.i")  # noqa: E731
         n = pg.evaluate("deck.n")
@@ -143,27 +161,22 @@ def nav():
         if not pg.evaluate("document.documentElement.classList.contains('paged')"):
             fail("nav", "한 장씩 보기로 돌아오지 않음")
         ctx.close()
-        # 휴대폰: 위로 밀면 다음 장
+        # 휴대폰: 스크롤 문서. 장마다 제목, 그림, 글이 세로로 이어지고 쪽 끝에 다음 프로젝트 링크가 있다
         ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, service_workers="block")
         pg = ctx.new_page()
         pg.goto(f"{BASE}/work/omong.html", wait_until="networkidle")
-        cdp = ctx.new_cdp_session(pg)
-
-        def swipe(x1, y1, x2, y2):
-            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x1, "y": y1}]})
-            for k in range(1, 6):
-                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x1 + (x2 - x1) * k / 5, "y": y1 + (y2 - y1) * k / 5}]})
-            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-            pg.wait_for_timeout(600)
-        swipe(200, 600, 200, 300)
-        if pg.evaluate("deck.i") != 1:
-            fail("nav", f"위로 밀기: {pg.evaluate('deck.i')}")
-        swipe(300, 400, 80, 410)
-        if pg.evaluate("deck.i") != 2:
-            fail("nav", f"왼쪽으로 밀기: {pg.evaluate('deck.i')}")
-        swipe(200, 300, 200, 600)
-        if pg.evaluate("deck.i") != 1:
-            fail("nav", f"아래로 밀기: {pg.evaluate('deck.i')}")
+        r = pg.evaluate("""() => ({ paged: deck.paged, h: document.documentElement.scrollHeight, w: document.documentElement.scrollWidth, inner: innerHeight,
+          scr: document.querySelectorAll('.scr').length, bar: getComputedStyle(document.querySelector('.bar-b')).display, toggle: document.querySelector('.viewtoggle').hidden,
+          next: document.querySelector('.next a.go')?.getAttribute('href') })""")
+        if r["paged"] or r["h"] <= r["inner"] * 3 or r["w"] > 390 or r["bar"] != "none" or not r["toggle"] or r["next"] != "../record.html":
+            fail("nav", f"휴대폰이 스크롤 문서가 아님: {r}")
+        pg.click(".next a.go")
+        pg.wait_for_url("**/record.html", timeout=5000)
+        pg.goto(f"{BASE}/work/cogi.html#bug", wait_until="networkidle")
+        pg.wait_for_timeout(300)
+        top = pg.evaluate("document.getElementById('bug').getBoundingClientRect().top")
+        if not -2 <= top <= 60:
+            fail("nav", f"휴대폰에서 #bug 가 화면 위에 오지 않음 {top}")
         ctx.close()
     browser(run)
 
@@ -221,10 +234,12 @@ def axe():
                 pg = ctx.new_page()
                 pg.goto(f"{BASE}/{name}.html", wait_until="networkidle")
                 pg.add_script_tag(content=src)
-                for i in range(pg.evaluate("deck.n")):
-                    pg.evaluate(f"deck.go({i}, true)")
+                paged = pg.evaluate("deck.paged")
+                for i in range(pg.evaluate("deck.n") if paged else 1):
+                    if paged:
+                        pg.evaluate(f"deck.go({i}, true)")
                     pg.wait_for_timeout(150)
-                    res = pg.evaluate("""async () => { const u = deck.units[deck.i];
+                    res = pg.evaluate("""async () => { const u = deck.paged ? deck.units[deck.i] : document.body;
                       const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }, rules: { 'scrollable-region-focusable': { enabled: false } } });
                       return r.violations.map(v => ({ id: v.id, n: v.nodes.filter(x => { const e = document.querySelector(x.target[0]); return !e || !e.closest('.scr,.part') || u.contains(e) || e.contains(u) }).map(x => x.target[0] + ' ' + (x.any[0]?.message || '').slice(0, 90)) })).filter(v => v.n.length) }""")
                     total += 1

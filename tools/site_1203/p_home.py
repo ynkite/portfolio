@@ -1,25 +1,29 @@
-"""메인(index.html)과 경력과 수상(record.html). 글은 12-02 판 index.html 문장 그대로(이력서, 포트폴리오 PDF 와 같은 문장)."""
+"""메인(index.html)과 경력과 수상(record.html). 글은 이력서, 포트폴리오 PDF 와 같은 문장(클로드C 최최최종_1204 끝_1204b.md 사이트용 문장 표).
+메인은 소개와 연락처, 그리고 프로젝트 줄 목록이다. 줄을 누르면 그 프로젝트 쪽으로 들어간다(12-04 대표 답: 예전 사이트처럼 들어가는 구조)."""
 from html import escape as E
 from kit import scr, part, hd, kv, old, _img, cert as certfig, Scr
 
 INK = "#1d1d1f"
+CH = '<svg class="ch" viewBox="0 0 16 16" aria-hidden="true"><polyline points="6,3 11,8 6,13"/></svg>'   # 줄 끝의 들어감 표시(아래 막대의 다음 단추와 같은 꼴)
+
+
+def _th(g, alt):
+    src, w, h = g
+    return f'<img class="th" src="{src}" width="{w}" height="{h}" alt="{E(alt)}" decoding="async">'
 
 
 def home(projects):
-    lines = ""
-    for k, p in enumerate(projects):
-        href = p["file"]
-        st = "".join(f'<li><a href="{href}#{s.id}">{E(s.name)}</a></li>' for s in p["screens"])
-        lines += (f'<li style="--c:{p["c"]}"><a class="nm" href="{href}"><b>{p["name"]}</b><em>{p["got"]}</em><span>{p["one"]}, {p["role"]}</span></a>'
-                  f'<ol class="st" style="--k:{k}" aria-label="{E(p["nav"])} 화면">{st}</ol></li>')
-    rec = "".join(f'<li><a href="record.html#{s.id}">{E(s.name)}</a></li>' for s in RECORD["screens"])
-    lines += (f'<li style="--c:{INK}"><a class="nm" href="record.html"><b>경력과 수상</b><em></em><span>경력, 교육, 활동, 교내외 수상 9건, 자격증 2건, 수료증</span></a>'
-              f'<ol class="st" style="--k:{len(projects)}" aria-label="경력과 수상 화면">{rec}</ol></li>')
+    rows = ""
+    for p in projects:
+        rows += (f'<li style="--c:{p["c"]}"><a href="{p["file"]}"><i></i>{_th(p["thumb"], p["name"] + " 화면")}'
+                 f'<span class="tx"><b>{p["name"]}</b><em>{p["got"]}</em><span>{p["one"]}, {p["role"]}, {len(p["screens"])}장</span></span>{CH}</a></li>')
+    rows += (f'<li style="--c:{INK}"><a href="record.html"><i></i>{_th(old("assets/v2/cert-miraenaeil.jpg"), "미래내일 일경험 수료증")}'
+             f'<span class="tx"><b>경력과 수상</b><em></em><span>경력, 교육, 활동, 교내외 수상 9건, 자격증 2건, 수료증, {len(RECORD["screens"])}장</span></span>{CH}</a></li>')
     who = (f'<div class="who">{_img(old("assets/v2/photo.jpg"), "정상연 증명사진", lazy=False).replace("<img", "<img class=\"photo\"")}'
            '<div class="id"><h1>정상연</h1>'
            '<p class="role">AI 에이전트 개발, 백엔드 개발</p></div>'
            '<div class="txt"><p class="lead">틀리면 안 되는 금액과 장소는 AI가 아니라 서버가 정하게 만드는 개발자입니다.</p>'
-           '<p class="intro">임금체불 계산 서비스에서는 금액은 계산 엔진만 내놓게 했고, 여행 일정 서비스에서는 AI가 있지도 않은 장소를 지어내서 장소 후보를 카카오 검색 결과에서만 모으게 바꿨습니다.</p>'
+           '<p class="intro">임금체불 계산 서비스에서는 금액은 계산 엔진만 내놓게 했고, 여행 일정 서비스에서는 AI가 있지도 않은 장소를 지어내는 일이 있어 장소 후보를 카카오 검색 결과에서만 모으게 했습니다.</p>'
            '<p class="intro">전공 동아리 회장으로 스터디를 꾸렸고 전공 멘토로 후배의 쇼핑몰 개발을 도왔습니다. 최근에는 여러 AI에 일을 나눠 맡기며 개발하고 있습니다. 되돌리기 어려운 결정은 AI에 맡기지 않고 직접 판단합니다.</p>'
            '</div></div>')
     side = ('<div class="side">' + kv([
@@ -32,7 +36,7 @@ def home(projects):
     ]) + "</div>")
     s = scr("top", "소개",
             part(who),
-            part(side + '<h2 class="vh">프로젝트</h2><ol class="lines">' + lines + "</ol>"),
+            part(side + '<h2 class="vh">프로젝트</h2><ol class="plist">' + rows + "</ol>"),
             cls="home", label="정상연 소개와 프로젝트")
     return dict(file="index.html", nav="소개", c=INK, key="home",
                 title="정상연 포트폴리오, AI 에이전트 개발과 백엔드 개발",
@@ -95,21 +99,16 @@ def _record():
             part(CV, hd=hd("경력과 교육"), cls="up"),
             part("<h3>활동 8건</h3>" + ACTS, cls="up"),
             cols="7fr 5fr", cls="big"),
+        # 12-04b: 수료증 장을 따로 두지 않고 자격증 칸 아래에 둔다(채용 담당자 역: 같은 수료증이 두 장에 반복, 오른쪽 열 아래가 빔)
         scr("awards", "수상과 자격증",
-            part("<h3>수상 9건</h3>" + AWARDS, hd=hd("수상과 자격증"), cls="up"),
-            part("<h3>자격증 2건, 필기 합격 2건</h3>" + CERTS, cls="up"),
-            cols="7fr 5fr", cls="big"),
-        scr("certificate", "수료증",
-            part('<p>고용노동부 미래내일 일경험(프로젝트형)을 마치고 받은 수료증입니다. 이 과정에서 팀장으로 임금체불 계산 도우미 월급지킴이를 만들었습니다.</p>'
-                 + kv([("과정", "청년 일경험 지원사업, 미래내일 일경험 (프로젝트형)"),
-                       ("기간", "2026.10~2026.11"),
-                       ("참여 기업", "모바일앱개발협동조합"),
-                       ("직무 칸", "수료증에는 IT(서비스기획)으로 적혀 있습니다. 이 과정에서 제가 맡은 일은 팀장과 AI 기능 개발, 전체 구조 설계입니다."),
-                       ("가린 곳", "생년월일과 발급번호")])
-                 + '<p><a href="work/wage-guard.html">월급지킴이 프로젝트 보기</a></p>',
-                 hd=hd("미래내일 일경험 수료증")),
-            part(certfig(cert, "청년 일경험 지원사업 수료증, 생년월일과 발급번호는 가림"), cls="grow"),
-            cols="5fr 7fr"),
+            part("<h3>수상 9건</h3>" + AWARDS, hd=hd("수상과 자격증, 수료증"), cls="up"),
+            part("<h3>자격증 2건, 필기 합격 2건</h3>" + CERTS
+                 + '<h3 id="certificate">미래내일 일경험 수료증</h3><p class="sm">고용노동부 미래내일 일경험(프로젝트형)을 마치고 받은 수료증입니다. 이 과정에서 팀장으로 임금체불 계산 도우미 월급지킴이를 만들었습니다.</p>'
+                 + kv([("과정", "청년 일경험 지원사업, 미래내일 일경험 (프로젝트형), 2026.10~2026.11, 모바일앱개발협동조합"),
+                       ("직무 칸", "수료증에는 IT(서비스기획)으로 적혀 있습니다. 이 과정에서 제가 맡은 일은 팀장과 AI 기능 개발, 전체 아키텍처 설계입니다. <a href=\"work/wage-guard.html\">월급지킴이 프로젝트 보기</a>")]),
+                 cls="up"),
+            part(certfig(cert, "청년 일경험 지원사업 수료증, 생년월일과 발급번호는 가림", "수료증 (생년월일과 발급번호는 가림)"), cls="grow"),
+            cols="6fr 5fr 4fr", cls="big"),
     ]
 
 

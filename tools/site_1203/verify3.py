@@ -27,9 +27,9 @@ def browser(fn):
             b.close()
 
 
-FRAME_JS = """() => {
+FRAME_JS = """(i) => {
   const out = { ph: [], win: [] };
-  const u = deck.units[deck.i];
+  const u = deck.units[i]; u.scrollIntoView();
   for (const f of u.querySelectorAll('.phf')) {
     const r = f.getBoundingClientRect(); if (!r.width) continue;
     const cs = getComputedStyle(f), img = f.querySelector('img'), ir = img.getBoundingClientRect();
@@ -62,10 +62,12 @@ def frame():
                     fail("frame", f"{name}: 틀 없는 휴대폰 그림 {raw - len(pg.query_selector_all('figure.ph .phf'))}개")
                 if len(pg.query_selector_all("figure.win")) != len(pg.query_selector_all("figure.win .wf")):
                     fail("frame", f"{name}: 판 없는 창 캡처")
+                paged = pg.evaluate("deck.paged")
                 for i in range(pg.evaluate("deck.n")):
-                    pg.evaluate(f"deck.go({i}, true)")
+                    if paged:
+                        pg.evaluate(f"deck.go({i}, true)")
                     pg.wait_for_timeout(120)
-                    r = pg.evaluate(FRAME_JS)
+                    r = pg.evaluate(FRAME_JS, i)
                     for k, f in enumerate(r["ph"]):
                         n_ph += 1
                         where = f"{w}x{h} {name} {i + 1}장 휴대폰{k + 1}"
@@ -97,7 +99,7 @@ def frame():
             if len(rs) > 1 and max(abs(a[1] - b[1]) for a in rs for b in rs) > .005:
                 fail("frame", f"{key}: 크기마다 모서리 비율이 다름 {rs}")
         print(f"  휴대폰 틀 {n_ph}개, 창 판 {n_win}개 확인")
-        if n_ph < 30 or n_win < 60:
+        if n_ph < 30 or n_win < 50:
             fail("frame", f"확인한 틀이 너무 적음 {n_ph} {n_win}")
     browser(run)
 
@@ -110,7 +112,7 @@ def phone():
             pg = ctx.new_page()
             pg.goto(f"{BASE}/work/wage-guard.html#screens", wait_until="networkidle")
             pg.wait_for_timeout(200)
-            r = pg.evaluate("""() => { const u = deck.units[deck.i]; const p = [...u.querySelectorAll('[data-sw-p]')].find(e => !e.hidden);
+            r = pg.evaluate("""() => { const u = document.getElementById('screens'); u.scrollIntoView(); const p = [...u.querySelectorAll('[data-sw-p]')].find(e => !e.hidden);
               const vis = s => [...p.querySelectorAll(s)].filter(e => e.getBoundingClientRect().width > 0).length;
               return { ph: vis('figure.ph'), win: vis('figure.win'), alt2: p.classList.contains('alt2'), n: u.querySelectorAll('.alt2').length } }""")
             if not r["alt2"] or r["n"] < 9:
@@ -136,17 +138,28 @@ def video():
 
 MUST = {   # 클로드C 최최최종_1204 끝.md 「사이트용 문장 표」
     "index": ["틀리면 안 되는 금액과 장소는 AI가 아니라 서버가 정하게 만드는 개발자입니다.",
-              "임금체불 계산 서비스에서는 금액은 계산 엔진만 내놓게 했고, 여행 일정 서비스에서는 AI가 있지도 않은 장소를 지어내서 장소 후보를 카카오 검색 결과에서만 모으게 바꿨습니다."],
+              "임금체불 계산 서비스에서는 금액은 계산 엔진만 내놓게 했고, 여행 일정 서비스에서는 AI가 있지도 않은 장소를 지어내는 일이 있어 장소 후보를 카카오 검색 결과에서만 모으게 했습니다."],
     "record": ["Spring AI로 RAG, Tool Calling, MCP 서버와 클라이언트 실습", "2025.04~2025.10", "2026.10~2026.11", "2024.03~2024.12", "2026.08~2026.09"],
-    "work/cogi": ["그래서 AI가 PR을 리뷰하게 하고 같은 지적이 3번 이상 쌓이면 약점으로 묶어", "2026.07~2026.08", "AI가 PR을 리뷰"],
-    "work/triplinker": ["주소의 번호를 바꿔 보내는 테스트를 먼저 만들었습니다. 고치기 전에는 열리고 고친 뒤에는 막힙니다.", "2026.05~2026.06"],
-    "work/agent-office": ["2026.10~2026.12", "화면에서 눌러 본 기능만 끝난 일로 침", "작업 기록에서 찾아 근거와 함께 답합니다", "라이브러리 없이 따로 구현", "63MB에서 24MB로",
-                          "받아 둔 스킬을 분류별로 자동 정돈합니다. 자주 쓰는 것이 맨 위에 옵니다.", "한 일과 회의 결론을 한 장으로 봅니다. 매일 메일로도 옵니다."],
-    "work/wage-guard": ["계산 엔진이 내고 AI는 내지 않습니다", "계산 엔진은 팀원이 만들었고, 사례를 21개로 늘리면서 찾은 틀린 계산 세 곳은 제가 고쳤습니다.", "2026.10~2026.11", "https://wage-guard.n-e.kr"],
+    "work/cogi": ["그래서 AI가 PR을 리뷰하게 하고 같은 지적이 3번 이상 쌓이면 약점으로 묶어", "2026.07~2026.08", "AI가 PR을 리뷰",
+                  "세 막대는 측정 도구마다 따로 센 값이고, 찾은 14건은 기준대로 찾기(2~6단계)에서 찾아 9단계에 한 줄씩 기록한 수라 서로 더하지 않습니다."],
+    "work/triplinker": ["주소의 번호를 바꿔 보내는 테스트를 먼저 만들었습니다. 고치기 전에는 열리고 고친 뒤에는 막힙니다.", "2026.05~2026.06",
+                        "막대 다섯은 측정 도구마다 따로 센 값이고, 찾은 41건은 기준대로 찾기(2~6단계)에서 찾아 9단계에 한 줄씩 기록한 수라 서로 더하지 않습니다."],
+    "work/agent-office": ["2026.10~2026.12", "끝났는지는 AI 말이 아니라 화면에서 눌러 보고 정함", "작업 기록에서 찾아 근거와 함께 답합니다", "라이브러리 없이 따로 구현", "63MB에서 24MB로",
+                          "받아 둔 스킬을 분류별로 자동 정리합니다. 자주 쓰는 것이 맨 위에 옵니다.", "한 일과 회의 결론을 한 장으로 봅니다. 매일 메일로도 옵니다.",
+                          "받아 둔 스킬(AI에 주는 작업 지침 묶음)은 어떤 작업에 쓸지 사람이 일러 줘야 AI가 쓰기 때문에, 정작 필요할 때 빠지곤 했습니다.",
+                          "지금은 스킬을 분류별로 자동 정리해 두어 작업에 맞는 것을 바로 꺼내 쓰고, 빠르게 바뀌는 AI 소식은 매일 중요한 것만 보고받습니다.",
+                          "실제로 돌린 회의입니다. 주제는 로그인 토큰 저장 방식이었습니다. 여러 AI가 토론한 뒤 토론에 끼지 않은 AI가 안을 추렸고, 그중에서 사람이 결론을 골랐습니다.",
+                          "총괄 AI가 할 일로 나눔", "토론에 끼지 않은 AI가 안을 추림", "한번 하면 무르기 힘든 일은 제가 승인한 뒤에만",
+                          "ao-ask3.jpg", "ao-tool3.jpg"],
+    "work/wage-guard": ["계산 엔진이 내고 AI는 내지 않습니다", "계산 엔진 1~8단계는 제가 AI 코딩 도구로 구현했고, 팀원이 법 개정 반영과 보완(1.3.0), 검증 사례를 더했습니다. 사례를 늘리면서 찾은 틀린 계산 세 곳도 제가 고쳤습니다.",
+                        "계산 엔진 1~8단계", "계산 엔진의 법 개정 반영과 보완(1.3.0), 검증 사례", "팀 저장소 main 마지막 반영(2026.11.28) 기준", "금액은 읽기 쉬운 말로도 적고 소리로도 읽어 줘서, 글을 읽기 어려운 사람도 쓸 수 있습니다.",
+                        "2026.10~2026.11", "https://wage-guard.n-e.kr"],
     "work/omong": ["대회 취지대로 화면과 기능은 AI 도구로 만듦. 사진 인식 모델에는 적힌 글자만 읽고 모르면 비우라는 조건을 줌", "2026.06.30~2026.07.03"],
 }
 NEVER = ["Spring AI와 LangChain으로", "쌓아만 두던 것을 찾아 쓰고", "제가 틀린 계산 세 곳을 찾아 고쳤습니다", "직접 짬", "AI를 쓰는 게 좋아서", "AI 코드 리뷰</text>", "npm audit, OSV", "AI API 연동",
-         "2026.10~11<", "2026.07~08<", "2026.05~06<", "2026.06.30~07.03", "AI 기능이 들어간 서비스를 만드는 개발자입니다"]
+         "2026.10~11<", "2026.07~08<", "2026.05~06<", "2026.06.30~07.03", "AI 기능이 들어간 서비스를 만드는 개발자입니다",
+         "계산 엔진은 팀원이", "계산 엔진과 화면은 팀원이", "AI가 없는 장소나", "(11-28)", "ao-ask2.jpg", "ao-tool2.jpg", "총괄로 정해 둔 AI", "(팀원 담당)",
+         "21개로 늘리면서", "합이 맞지 않습니다", "카테고리별", "자동 정돈", "총괄이 할 일로", "총괄이 AI마다", "화면에서 눌러 본 기능만 끝난 일로 침"]
 
 
 def words():

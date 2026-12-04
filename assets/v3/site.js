@@ -1,29 +1,29 @@
 /* 한 화면 = 한 장. 키보드, 휠, 밀기, 아래 막대의 점으로 넘긴다.
-   휴대폰에서는 화면의 칸(.part) 하나가 한 장이 된다. 「스크롤로 보기」 나 눕힌 휴대폰에서는 보통 스크롤 문서. */
+   휴대폰(폭 600px 이하)과 눕힌 휴대폰, 「스크롤로 보기」 에서는 보통 스크롤 문서로, 장마다 제목과 그림, 글이 세로로 이어진다. */
 (() => {
   const R = document.documentElement, $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)];
   const deck = $('.deck'); if (!deck) return;
   const track = $('.track'), scrs = $$('.scr', track), steps = $$('.steps a'), cnt = $('.cnt'), live = $('.live');
   const pv = $('.pv'), nx = $('.nx'), tg = $('.viewtoggle');
-  const mqPhone = matchMedia('(max-aspect-ratio:1/1) and (max-width:600px)'), mqShort = matchMedia('(max-height:480px) and (orientation:landscape)');
+  const mqPhone = matchMedia('(max-width:600px)'), mqShort = matchMedia('(max-height:480px) and (orientation:landscape)');
   const B = document.body.dataset;
-  let units = scrs, i = 0, paged = false;
+  const units = scrs;
+  let i = 0, paged = false;
   const store = { get v() { try { return localStorage.getItem('view') } catch { return null } }, set v(x) { try { x ? localStorage.setItem('view', x) : localStorage.removeItem('view') } catch {} } };
 
   function setup(first) {
-    const keep = units[i] ? units[i].closest('.scr') : scrs[0];
-    paged = !(mqShort.matches || store.v === 'flow');
+    const keep = units[i] || scrs[0];
+    paged = !(mqShort.matches || mqPhone.matches || store.v === 'flow');
     R.classList.toggle('paged', paged);
-    units = paged && mqPhone.matches ? scrs.flatMap(s => { const p = $$(':scope>.part', s); return p.length ? p : [s] }) : scrs;
-    if (tg) { tg.textContent = paged ? '스크롤로 보기' : '한 장씩 보기'; tg.hidden = mqShort.matches }
-    $$('.scr,.part', track).forEach(e => e.inert = false);
-    let n = units.findIndex(u => u === keep || u.closest('.scr') === keep);
+    if (tg) { tg.textContent = paged ? '스크롤로 보기' : '한 장씩 보기'; tg.hidden = mqShort.matches || mqPhone.matches }
+    units.forEach(e => e.inert = false);
+    let n = units.indexOf(keep);
     if (first) {
       const h = decodeURIComponent(location.hash.slice(1));
       if (h === 'last') n = units.length - 1;
-      else if (h) { const t = document.getElementById(h); if (t) n = Math.max(0, units.findIndex(u => u === t || u.closest('.scr') === t)) }
+      else if (h) { const t = document.getElementById(h); if (t) n = Math.max(0, units.findIndex(u => u === t || u.contains(t))) }
     }
-    if (paged) { fitAll(); go(Math.max(0, n), true) } else { pickAll(); $$('.dg,.go-bars,.st').forEach(d => d.classList.add('go')); if (first && location.hash) $(location.hash)?.scrollIntoView() }
+    if (paged) { fitAll(); go(Math.max(0, n), true) } else { pickAll(); $$('.dg,.go-bars').forEach(d => d.classList.add('go')); if (first && location.hash && location.hash !== '#last') $(location.hash)?.scrollIntoView() }
   }
 
   /* 넘치는 장만 5%씩 줄임(0.75 까지). 검사 스크립트가 data-z 를 읽는다 */
@@ -53,7 +53,7 @@
     if (now) requestAnimationFrame(() => requestAnimationFrame(() => track.classList.remove('now')));
     const u = units[i], s = u.closest('.scr'), si = scrs.indexOf(s);
     units.forEach((x, k) => x.inert = k !== i);
-    $$('.dg,.go-bars,.st', u).forEach(d => d.classList.add('go'));
+    $$('.dg,.go-bars', u).forEach(d => d.classList.add('go'));
     [u, units[i + 1]].forEach(x => x && $$('img[loading=lazy]', x).forEach(m => m.loading = 'eager'));
     $$('video', track).forEach(v => v.pause());
     steps.forEach((a, k) => { k === si ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current'); a.parentNode.classList.toggle('done', k < si) });
@@ -90,26 +90,25 @@
     lock = t + 620; step(d > 0 ? 1 : -1);
   }, { passive: false });
 
-  /* 밀기: 위로나 왼쪽으로 밀면 다음 장 */
+  /* 밀기(태블릿): 위로나 왼쪽으로 밀면 다음 장 */
   let tx = 0, ty = 0, on = false;
-  let strip = false;   /* 옆으로 미는 띠(휴대폰 캡처 셋) 안에서 시작한 손짓은 좌우로 장을 넘기지 않는다 */
-  deck.addEventListener('touchstart', e => { on = e.touches.length === 1; tx = e.touches[0].clientX; ty = e.touches[0].clientY; const r = e.target.closest('.row.ph3'); strip = !!r && getComputedStyle(r).overflowX === 'auto' && r.scrollWidth > r.clientWidth + 1 }, { passive: true });
+  deck.addEventListener('touchstart', e => { on = e.touches.length === 1; tx = e.touches[0].clientX; ty = e.touches[0].clientY }, { passive: true });
   deck.addEventListener('touchend', e => {
     if (!paged || !on) return; on = false;
     const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty, ax = Math.abs(dx), ay = Math.abs(dy);
     if (Math.max(ax, ay) < 45 || (window.visualViewport && visualViewport.scale > 1.01)) return;
-    if (ay > ax * 1.2) step(dy < 0 ? 1 : -1); else if (ax > ay * 1.2 && !strip) step(dx < 0 ? 1 : -1);
+    if (ay > ax * 1.2) step(dy < 0 ? 1 : -1); else if (ax > ay * 1.2) step(dx < 0 ? 1 : -1);
   }, { passive: true });
 
   steps.forEach((a, k) => a.addEventListener('click', e => { if (!paged) return; e.preventDefault(); go(units.findIndex(u => u.closest('.scr') === scrs[k])) }));
   pv?.addEventListener('click', () => step(-1));
   nx?.addEventListener('click', () => step(1));
-  tg?.addEventListener('click', () => { store.v = paged ? 'flow' : ''; setup(); if (!paged) units[i]?.closest('.scr').scrollIntoView() });
+  tg?.addEventListener('click', () => { store.v = paged ? 'flow' : ''; setup(); if (!paged) units[i]?.scrollIntoView() });
 
   /* 고르기: 작은 그림 줄, 단계 단추 */
   $$('[data-sw]').forEach(sw => {
     const bs = $$('[data-sw-b]', sw), ps = $$('[data-sw-p]', sw);
-    const sel = n => { bs.forEach((b, k) => b.setAttribute('aria-pressed', k === n)); ps.forEach((p, k) => p.hidden = k !== n); $$('img[loading=lazy]', ps[n]).forEach(m => m.loading = 'eager'); $$('video', sw).forEach(v => v.pause()); if (ps[n].matches('.dgw')) pick(ps[n]); const u = sw.closest('.part,.scr'); if (paged && u) fit(units.includes(u) ? u : u.closest('.scr')) };
+    const sel = n => { bs.forEach((b, k) => b.setAttribute('aria-pressed', k === n)); ps.forEach((p, k) => p.hidden = k !== n); $$('img[loading=lazy]', ps[n]).forEach(m => m.loading = 'eager'); $$('video', sw).forEach(v => v.pause()); $$('.dgw', ps[n]).concat(ps[n].matches('.dgw') ? [ps[n]] : []).forEach(pick); const u = sw.closest('.scr'); if (paged && u) fit(u) };
     bs.forEach((b, k) => b.addEventListener('click', () => sel(k)));
     sel(0);
   });
@@ -122,5 +121,5 @@
   addEventListener('load', fitAll);
   document.fonts?.ready.then(fitAll);
   setup(true);
-  window.deck = { go, get n() { return units.length }, get i() { return i }, get units() { return units } };   /* 검사 스크립트용 */
+  window.deck = { go, get n() { return units.length }, get i() { return i }, get units() { return units }, get paged() { return paged } };   /* 검사 스크립트용 */
 })();

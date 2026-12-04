@@ -153,9 +153,19 @@ def meter(rows, legend=("고치기 전", "고친 뒤")):
 def sw(items, cls="", lab="고르기"):
     """items: (단추 글, 칸 html, 단추 class). 단추를 누르면 그 칸만 보인다. JS 가 없으면 다 보인다."""
     bs = "".join(f'<button type="button" data-sw-b class="{c}" aria-pressed="false">{b}</button>' for b, _, c in items)
-    ps = "".join(p.replace("<figure", "<figure data-sw-p", 1) if p.startswith("<figure") else p.replace('<div class="swp alt2">', '<div data-sw-p class="swp alt2">', 1) if p.startswith('<div class="swp alt2">')
-                 else f"<div data-sw-p class=\"swp\">{p}</div>" for _, p, _ in items)
-    return f'<div class="swbox {cls}" data-sw><div class="swb" role="group" aria-label="{lab}">{bs}</div>{ps}</div>'
+
+    def panel(p):
+        if p.startswith("<figure"):
+            return p.replace("<figure", "<figure data-sw-p", 1)
+        if p.startswith('<div class="swp'):
+            return p.replace('<div class="swp', '<div data-sw-p class="swp', 1)
+        return f'<div data-sw-p class="swp">{p}</div>'
+    return f'<div class="swbox {cls}" data-sw><div class="swb" role="group" aria-label="{lab}">{bs}</div>{"".join(panel(p) for _, p, _ in items)}</div>'
+
+
+def tabs(items, lab="고르기", cls=""):
+    """두 장을 한 장으로 합칠 때 쓴다. items: (단추 글, 칸 html[, 단추 class]). 칸에는 그림과 글을 섞어 넣고(세로로 쌓임), 단추를 누르면 그 칸만 보인다."""
+    return sw([(it[0], f'<div class="swp multi">{it[1]}</div>', it[2] if len(it) > 2 else "") for it in items], cls=cls, lab=lab)
 
 
 def eq(rows, note=None):
@@ -170,7 +180,9 @@ def gal(items, lab="화면 고르기"):
     out = []
     for it in items:
         b, kind, g, alt, note = it[:5]
-        if kind == "video":
+        if kind == "html":       # 그림 자리에 html(휴대폰 셋 줄, 도식과 글)을 그대로. alt 는 쓰지 않음
+            f = f'<div class="swp multi">{g}' + (f'<p class="sm">{note}</p>' if note else "") + "</div>"
+        elif kind == "video":
             f = video(g[0], g[1], alt, note, cls="fit swp")
         else:
             f = (win if kind == "win" else ph)(g, alt, note, cls="fit swp")

@@ -22,7 +22,8 @@ HEAD_JS = ("<script>(function(d){d.classList.add('js');var f=false;try{f=localSt
            "if(!f&&!matchMedia('(max-height:480px) and (orientation:landscape)').matches)d.classList.add('paged')})(document.documentElement)</script>")
 ALLOW_RECORD = "<!-- deslop-allow wall-of-text: 경력과 교육은 이력서의 항목과 문장을 그대로 옮긴 표 -->\n"
 ALLOW_AO = "<!-- deslop-allow wall-of-text: 표지의 구분, 맡은 일, 만든 방식, 기술 줄 표는 포트폴리오 PDF 표지와 같은 표. 기술 줄이 길어 90 단어를 넘김 -->\n"
-CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="{0}"/></svg>'
+ALLOW_WG = "<!-- deslop-allow wall-of-text: 표지의 구분, 기간, 맡은 일, 링크, 기술 줄 표는 포트폴리오 PDF 표지와 같은 표. 맡은 일이 클로드C 문장 표(계산 엔진 1~8단계)대로 길어 90 단어를 넘김 -->\n"
+CHEV ='<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="{0}"/></svg>'
 
 
 def shell(pg, pages, k):
@@ -36,6 +37,8 @@ def shell(pg, pages, k):
     body = "".join(s.html for s in pg["screens"]).replace("@@/", up)
     d = (f' data-prev="{rel(prev["file"])}"' if prev else "") + (f' data-next="{rel(nxt["file"])}" data-next-name="{E(nxt["nav"])}"' if nxt else "")
     one = len(pg["screens"]) == 1
+    tail = ((f'<a href="{rel("index.html")}">소개로</a>' if k else "") + (f'<a href="{rel(prev["file"])}">앞: {E(prev["nav"])}</a>' if prev and k > 1 else "")
+            + (f'<a class="go" href="{rel(nxt["file"])}">다음: {E(nxt["nav"])}</a>' if nxt else ""))
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -56,7 +59,7 @@ def shell(pg, pages, k):
 <!-- deslop-allow tints: 전후 막대와 사례 출처 막대가 값의 종류를 색 단계로 나눠 보임 -->
 <!-- deslop-allow bordered-boxes: span.phf 는 휴대폰 캡처를 두른 아이폰 틀(금속 테, 검은 베젤, 옆 버튼). 포트폴리오 PDF 와 같은 기기 틀이고 꾸밈 상자가 아님 -->
 <!-- avoid-ai-design-ignore-file: K7 (포커스 표시는 assets/v3/site.css 의 :focus-visible 에 있음. 검사기는 HTML 만 읽어 못 봄) -->
-{ALLOW_RECORD if pg["file"] == "record.html" else ""}{ALLOW_AO if pg["file"] == "work/agent-office.html" else ""}</head>
+{ALLOW_RECORD if pg["file"] == "record.html" else ""}{ALLOW_AO if pg["file"] == "work/agent-office.html" else ""}{ALLOW_WG if pg["file"] == "work/wage-guard.html" else ""}</head>
 <body style="--c:{pg["c"]};--cs:{pg.get("cs", pg["c"])};--ct:{pg.get("ct", pg["c"])};--on:{pg.get("on", "#fff")}"{d}>
 <a class="skip" href="#deck">본문으로 건너뛰기</a>
 <header class="top">
@@ -71,6 +74,7 @@ def shell(pg, pages, k):
 <main id="deck" class="deck" tabindex="-1"><div class="track">
 {body}
 </div></main>
+<nav class="next" aria-label="다른 쪽으로">{tail}</nav>
 <footer class="bar-b">
   <button type="button" class="pv" aria-label="이전 화면">{CHEV.format("10,3 5,8 10,13")}</button>
   <ol class="steps"{' hidden' if one else ''} aria-label="{E(pg["nav"])} 화면">{steps}</ol>

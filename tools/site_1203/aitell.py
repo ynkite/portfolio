@@ -29,5 +29,16 @@ r2 = subprocess.run([NODE, str(SK / "deslop/scripts/check.mjs"), *urls], cwd=ROO
 print("deslop check.mjs:", r2.stdout.strip()[-3000:], r2.stderr.strip()[-800:])
 if r2.returncode != 0:
     ok = False
+# no-ai-tell 의 korean_ai_tell: 사이트의 보이는 글 전체를 한 파일로 모아 검사(BLOCK 이 하나라도 있으면 실패)
+sys.path.insert(0, str(Path(__file__).parent))
+from ledger import chunks, PAGES  # noqa: E402
+txt = ROOT / "_작업_1204b" / "site_text.md"
+txt.parent.mkdir(exist_ok=True)
+txt.write_text("\n".join(c for pg in PAGES for c in chunks((ROOT / f"{pg}.html").read_text(encoding="utf-8"))), encoding="utf-8")
+env = dict(os.environ, PYTHONPATH=str(SK / "no-ai-tell"))
+r3 = subprocess.run([sys.executable, "-X", "utf8", "-m", "korean_ai_tell", str(txt), "--lang", "ko"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+print("korean_ai_tell:", r3.stdout.strip()[-2500:], r3.stderr.strip()[-500:])
+if r3.returncode != 0:
+    ok = False
 print("AITELL_OK" if ok else "AITELL_FAIL")
 sys.exit(0 if ok else 1)
