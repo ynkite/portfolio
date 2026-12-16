@@ -37,7 +37,7 @@ def shell(pg, pages, k):
     body = "".join(s.html for s in pg["screens"]).replace("@@/", up)
     d = (f' data-prev="{rel(prev["file"])}"' if prev else "") + (f' data-next="{rel(nxt["file"])}" data-next-name="{E(nxt["nav"])}"' if nxt else "")
     one = len(pg["screens"]) == 1
-    tail = ((f'<a href="{rel("index.html")}">소개로</a>' if k else "") + (f'<a href="{rel(prev["file"])}">앞: {E(prev["nav"])}</a>' if prev and k > 1 else "")
+    tail = ((f'<a href="{(rel("index.html")[:-10] or "./")}">소개로</a>' if k else "") + (f'<a href="{rel(prev["file"])}">앞: {E(prev["nav"])}</a>' if prev and k > 1 else "")
             + (f'<a class="go" href="{rel(nxt["file"])}">다음: {E(nxt["nav"])}</a>' if nxt else ""))
     return f"""<!DOCTYPE html>
 <html lang="ko">
@@ -63,7 +63,7 @@ def shell(pg, pages, k):
 <body style="--c:{pg["c"]};--cs:{pg.get("cs", pg["c"])};--ct:{pg.get("ct", pg["c"])};--on:{pg.get("on", "#fff")}"{d}>
 <a class="skip" href="#deck">본문으로 건너뛰기</a>
 <header class="top">
-  <a class="me" href="{rel("index.html")}"{' aria-current="page"' if k == 0 else ""}>정상연</a>
+  <a class="me" href="{(rel("index.html")[:-10] or "./")}"{' aria-current="page"' if k == 0 else ""}>정상연</a>
   <nav aria-label="프로젝트와 기록">{nav}</nav>
   <div class="docs">
     <button type="button" class="viewtoggle">스크롤로 보기</button>

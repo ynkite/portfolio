@@ -23,7 +23,7 @@ def home(projects):
            '<div class="id"><h1>정상연</h1>'
            '<p class="role">AI 에이전트 개발, 백엔드 개발</p></div>'
            '<div class="txt"><p class="lead">AI 기능이 들어간 서비스의 백엔드를 개발합니다.</p>'
-           '<p class="intro">월급지킴이에서는 금액을 계산 엔진이 내고 AI는 설명 문장만 쓰게 했습니다. TripLinker에서는 AI가 실제로 없는 장소를 지어내서, AI에 넘기는 장소 후보를 카카오 검색 결과에서만 모았습니다. 프로젝트가 끝난 뒤에는 KISA, OWASP 기준으로 점검 가이드를 직접 만들어 TripLinker 41건 중 33건, COGI 담당 기능 14건 중 12건을 고쳤습니다.</p>'
+           '<p class="intro">COGI에서는 두 화면이 동시에 요청하면 통계가 열리지 않던 오류를 서버 로그를 따라가 고쳤습니다. TripLinker에서는 AI가 실제로 없는 장소를 지어내서, AI에 넘기는 장소 후보를 카카오 검색 결과에서만 모았습니다. 월급지킴이에서는 금액을 계산 엔진이 내고 AI는 설명 문장만 쓰게 했습니다. 프로젝트가 끝난 뒤에는 KISA, OWASP 기준으로 점검 가이드를 직접 만들어 COGI 담당 기능 14건 중 12건, TripLinker 41건 중 33건을 고쳤습니다.</p>'
            '<p class="intro">4인 팀 프로젝트 세 개에서 팀장을 맡았습니다. 백엔드 구조는 제가 정하고, 코드는 AI 코딩 도구로 작성한 뒤 직접 확인합니다.</p>'
            '</div></div>')
     side = ('<div class="side">' + kv([
