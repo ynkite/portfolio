@@ -1,5 +1,6 @@
 /* 한 화면 = 한 장. 키보드, 휠, 밀기, 아래 막대의 점으로 넘긴다.
-   휴대폰(폭 600px 이하)과 눕힌 휴대폰, 「스크롤로 보기」 에서는 보통 스크롤 문서로, 장마다 제목과 그림, 글이 세로로 이어진다. */
+   휴대폰(폭 600px 이하)도 한 화면 = 한 장인데, 장 하나를 칸(.part)마다 나눠 넘긴다(12-12).
+   눕힌 휴대폰과 「스크롤로 보기」 에서는 보통 스크롤 문서. */
 (() => {
   const R = document.documentElement, $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)];
   const deck = $('.deck'); if (!deck) return;
@@ -7,14 +8,17 @@
   const pv = $('.pv'), nx = $('.nx'), tg = $('.viewtoggle');
   const mqPhone = matchMedia('(max-width:600px)'), mqShort = matchMedia('(max-height:480px) and (orientation:landscape)');
   const B = document.body.dataset;
-  const units = scrs;
+  let units = scrs;
   let i = 0, paged = false;
   const store = { get v() { try { return localStorage.getItem('view') } catch { return null } }, set v(x) { try { x ? localStorage.setItem('view', x) : localStorage.removeItem('view') } catch {} } };
 
   function setup(first) {
     const keep = units[i] || scrs[0];
-    paged = !(mqShort.matches || mqPhone.matches || store.v === 'flow');
+    paged = !(mqShort.matches || (!mqPhone.matches && store.v === 'flow'));
     R.classList.toggle('paged', paged);
+    R.classList.toggle('phone', mqPhone.matches);
+    units = mqPhone.matches && paged ? scrs.flatMap(s => { const ps = [...s.children].filter(c => c.classList.contains('part')); return ps.length ? ps : [s] }) : scrs;
+    track.querySelectorAll('.scroll').forEach(e => e.classList.remove('scroll'));
     if (tg) { tg.textContent = paged ? '스크롤로 보기' : '한 장씩 보기'; tg.hidden = mqShort.matches || mqPhone.matches }
     units.forEach(e => e.inert = false);
     let n = units.indexOf(keep);
@@ -28,8 +32,11 @@
 
   /* 넘치는 장만 5%씩 줄임(0.75 까지). 검사 스크립트가 data-z 를 읽는다 */
   function fit(u) {
-    u.style.removeProperty('--z'); delete u.dataset.z;
-    for (let z = 0.95; (u.scrollHeight > u.clientHeight + 1 || u.scrollWidth > u.clientWidth + 1) && z >= 0.749; z -= 0.05) { u.style.setProperty('--z', z.toFixed(2)); u.dataset.z = z.toFixed(2) }
+    u.style.removeProperty('--z'); delete u.dataset.z; u.classList.remove('scroll');
+    const over = () => u.scrollHeight > u.clientHeight + 1 || u.scrollWidth > u.clientWidth + 1, lo = mqPhone.matches ? 0.799 : 0.749;
+    for (let z = 0.95; over() && z >= lo; z -= 0.05) { u.style.setProperty('--z', z.toFixed(2)); u.dataset.z = z.toFixed(2) }
+    /* 휴대폰에서 그래도 넘치는 칸은 글자를 더 줄이지 않고 칸 안에서만 굴린다. 끝까지 굴린 다음 밀면 다음 장 */
+    if (mqPhone.matches && over()) { u.style.removeProperty('--z'); delete u.dataset.z; u.classList.add('scroll'); u.dataset.z = 'scroll' }
   }
   /* 도식은 가로판과 세로판이 같이 들어 있다. 그 칸에서 글자가 더 크게 나오는 쪽을 고른다 */
   function pick(f) {
@@ -37,7 +44,7 @@
     const b = fb.getBoundingClientRect(); if (!b.width) return;
     const cap = parseFloat(getComputedStyle(R).fontSize) * (paged ? .145 : .1);
     const sc = s => { const vb = s.viewBox.baseVal; return Math.min(b.width / vb.width, paged ? b.height / vb.height : 9, cap) };
-    const useV = sc(v) * .93 > sc(h) * 1.04;
+    const useV = mqPhone.matches || sc(v) * .93 > sc(h) * 1.04;
     f.classList.toggle('use-v', useV); f.classList.toggle('use-h', !useV);
   }
   const pickAll = () => $$('.dgw').forEach(pick);
@@ -48,6 +55,7 @@
     if (n < 0) { if (B.prev) location.href = B.prev + '#last'; return }
     if (n >= units.length) { if (B.next) location.href = B.next; return }
     i = n;
+    if (units[i].classList.contains('scroll')) units[i].scrollTop = 0;
     track.classList.toggle('now', !!now);
     track.style.setProperty('--i', i);
     if (now) requestAnimationFrame(() => requestAnimationFrame(() => track.classList.remove('now')));
@@ -97,6 +105,11 @@
     if (!paged || !on) return; on = false;
     const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty, ax = Math.abs(dx), ay = Math.abs(dy);
     if (Math.max(ax, ay) < 45 || (window.visualViewport && visualViewport.scale > 1.01)) return;
+    const u = units[i];
+    if (ay > ax * 1.2 && u && u.classList.contains('scroll')) {   /* 칸 안을 굴리는 중이면 끝에 닿았을 때만 넘긴다 */
+      if (dy < 0 && u.scrollTop + u.clientHeight < u.scrollHeight - 2) return;
+      if (dy > 0 && u.scrollTop > 2) return;
+    }
     if (ay > ax * 1.2) step(dy < 0 ? 1 : -1); else if (ax > ay * 1.2) step(dx < 0 ? 1 : -1);
   }, { passive: true });
 

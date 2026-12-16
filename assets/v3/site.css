@@ -452,6 +452,8 @@ html.paged .swp.multi>.fit,html.paged .swp.multi>.row,html.paged .swp.multi>.dgw
   .top nav{order:3;width:100%;min-width:0;gap:0 .9rem;margin:0;flex-wrap:nowrap;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
   .top nav a,.top nav a[aria-current]{font-size:1.12rem;font-weight:600;gap:0;padding:.9rem 0 .7rem;white-space:nowrap;border-bottom:.3rem solid transparent}
   .top nav a i{display:none}
+  html.paged .top nav{gap:0 .9rem}   /* 12-15 폰: 세로 화면 규칙(2rem)이 이겨 메뉴가 넘치던 것 — 한 줄에 7개 */
+  .top .me{padding:.6rem 0}
   .top nav a[aria-current]{border-bottom-color:var(--lc)}
   .docs a,.docs button{padding:.5rem .9rem;font-size:1.15rem}
   .scr{padding:3.2rem var(--pad-x) 3.6rem}
@@ -474,8 +476,10 @@ html.paged .swp.multi>.fit,html.paged .swp.multi>.row,html.paged .swp.multi>.dgw
   .row>.fit.ph,.pc>.fit.ph,.swp>.fit.ph,.swp.multi>.fit.ph{width:70%;margin-left:auto;margin-right:auto}
   .row.ph3{flex-direction:row;flex-wrap:wrap;gap:1.6rem 1.2rem;align-items:flex-start;justify-content:center}
   .row.ph3>.fit.ph{flex:0 0 calc(50% - .6rem);width:auto;margin:0}
-  .alt2>.win{display:none}
-  .alt2>.alt-ph{display:block;width:70%;margin:0 auto}
+  .alt2>.win>.fb{display:none}
+  .alt2>.win{order:2;margin-top:.8rem}
+  .alt2>.win figcaption{margin-top:0;text-align:center}
+  .alt2>.alt-ph{display:block;order:1;width:70%;margin:0 auto}
   .dgw .dg{width:100%}
   .dgw .key{justify-content:flex-start;margin-top:1rem}
   .swb{gap:.5rem}
@@ -502,4 +506,27 @@ html.paged .swp.multi>.fit,html.paged .swp.multi>.row,html.paged .swp.multi>.dgw
   .tb th,.tb td{padding-right:1rem}
   .next{padding:2.4rem var(--pad-x) 4rem}
 }
+}
+
+/* ---- 12-12 휴대폰도 한 화면 = 한 장: 칸(.part)마다 한 장으로 넘긴다 ---- */
+@media (max-width:600px){
+  html.paged.phone{font-size:min(calc(100vw / 39),calc(100dvh / 70))}
+  html.paged.phone .scr:has(>.part){display:contents}
+  html.paged.phone .track>.scr>.part,html.paged.phone .track>.scr:not(:has(>.part)){flex:0 0 100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:1.6rem;padding:2.4rem var(--pad-x) 2.4rem}
+  html.paged.phone .track>.scr>.part.scroll,html.paged.phone .track>.scr.scroll{overflow-y:auto;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  html.paged.phone .cover .p2{background:color-mix(in srgb,var(--c) 7%,#fff)}
+  html.paged.phone .cover .p1 .pc{padding:3rem 2.4rem;border-radius:1.2rem}
+  html.paged.phone .cover .p2 .pc{padding:0;background:none}
+  html.paged.phone .bar-b .steps{display:none}
+  html.paged.phone .bar-b .cnt{display:flex;margin-left:auto}
+  html.paged.phone .pc{flex:none}
+  html.paged.phone .row{flex-direction:column;flex:none}
+  html.paged.phone .fit{flex:none}
+  html.paged.phone .fit>.fb{flex:none;container-type:inline-size}
+  html.paged.phone .fit>.fb>img,html.paged.phone .fit>.fb>video{width:100%}
+  html.paged.phone .fit>.fb>.wf,html.paged.phone .fit>.fb>.phf{--ow:100cqw}
+  html.paged.phone .row>.fit.ph,html.paged.phone .pc>.fit.ph{width:62%;margin:0 auto}
+  html.paged.phone .fit>.fb>.dg{width:100%}
+  html.paged.phone .bar-b .steps a span{display:none}
+  html.paged.phone .bar-b .steps a[aria-current] span{display:inline}
 }

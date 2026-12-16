@@ -12,10 +12,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 import kit  # noqa: E402
 
 ROOT = kit.ROOT
-PROJECTS = [m for m in ["p_cogi", "p_triplinker", "p_agent_office", "p_wage_guard", "p_omong"] if (Path(__file__).parent / (m + ".py")).exists()]   # 메인과 위 막대에 나오는 차례
+PROJECTS = [m for m in ["p_cogi", "p_triplinker", "p_agent_office", "p_wage_guard", "p_omong", "p_tori"] if (Path(__file__).parent / (m + ".py")).exists()]   # 메인과 위 막대에 나오는 차례
 from urllib.parse import quote
-RESUME = "assets/" + quote("정상연_AI 에이전트 개발_신입_이력서_공통.pdf")          # 클로드C 최최최종_1204 (12-04), 4쪽
-PORTFOLIO = "assets/" + quote("정상연_AI 에이전트 개발_신입_포트폴리오_공통.pdf")   # 클로드C 최최최종_1204 (12-04), 19쪽
+RESUME = "assets/" + quote("정상연_백엔드_신입_이력서.pdf")  # 공통_새판_1212밤 백엔드판 (12-13 총괄 결정)
+PORTFOLIO = "assets/" + quote("정상연_백엔드_신입_포트폴리오.pdf")  # 공통_새판_1212밤 백엔드판
 ICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d1d1f'/%3E"
         "%3Ctext x='32' y='44' font-size='34' font-family='system-ui,sans-serif' font-weight='700' fill='%23fff' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E")
 HEAD_JS = ("<script>(function(d){d.classList.add('js');var f=false;try{f=localStorage.getItem('view')==='flow'}catch(e){}"

@@ -104,7 +104,7 @@ with sync_playwright() as p:
                 r["i"] = i
                 r["lim"] = lim
                 ok = (r["doc"] and not r["over"] and not r["bad"] and not r["imgs"] and not r["lap"] and not r["topbad"] and not r["barbad"] and r["stacked"]
-                      and (r["z"] is None or float(r["z"]) >= 0.9) and r["small"] >= lim)
+                      and (r["z"] is None or (r["z"] != "scroll" and float(r["z"]) >= 0.9)) and r["small"] >= lim)
                 fails += not ok
                 r["ok"] = ok
                 rows.append(r)

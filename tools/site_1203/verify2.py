@@ -64,7 +64,7 @@ def pdf():
     src = OFFICE / "참고/지원_1112/고르기_1123/최종/최최최종_1204"
     md5 = lambda p: hashlib.md5(p.read_bytes()).hexdigest()  # noqa: E731
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    for a in ["정상연_AI 에이전트 개발_신입_이력서_공통.pdf", "정상연_AI 에이전트 개발_신입_포트폴리오_공통.pdf"]:
+    for a in ["정상연_백엔드_신입_이력서.pdf", "정상연_백엔드_신입_포트폴리오.pdf"]:
         if not (ROOT / "assets" / a).exists() or md5(src / a) != md5(ROOT / "assets" / a):
             fail("pdf", f"assets/{a} 가 최최최종_1204 의 파일과 다름")
         if "assets/" + quote(a) not in html:
@@ -108,7 +108,7 @@ def nav():
         pg.goto(f"{BASE}/record.html#certificate", wait_until="networkidle")
         pg.wait_for_timeout(200)
         if pg.evaluate("deck.units[deck.i].id") != "awards":
-            fail("nav", "#certificate 로 열면 수상과 자격증 장이어야 함")
+            fail("nav", "#certificate 로 열면 수상과 수료증 장이어야 함")
         pg.goto(f"{BASE}/work/cogi.html", wait_until="networkidle")
         at = lambda: pg.evaluate("deck.i")  # noqa: E731
         n = pg.evaluate("deck.n")

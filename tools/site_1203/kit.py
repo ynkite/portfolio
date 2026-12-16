@@ -176,7 +176,8 @@ def eq(rows, note=None):
 
 def gal(items, lab="화면 고르기"):
     """items: (단추 글, 'win'|'ph'|'video', 그림, alt, 설명[, 휴대폰 그림]).
-    video 는 그림 자리에 (영상 주소, 포스터 그림). 휴대폰 그림을 주면 휴대폰(390)에서는 창 캡처 대신 그 그림을 아이폰 틀로 보인다."""
+    video 는 그림 자리에 (영상 주소, 포스터 그림). 휴대폰 그림을 주면 휴대폰(390)에서는 창 캡처 대신 그 그림을 아이폰 틀로 보인다.
+    설명은 창 캡처 쪽 figcaption 한 곳에만 둔다(휴대폰 틀 쪽에 또 두면 글이 두 번 들어감). 휴대폰(390)에서는 CSS 가 창 캡처의 그림 칸만 숨겨 설명을 휴대폰 그림 아래에 보인다."""
     out = []
     for it in items:
         b, kind, g, alt, note = it[:5]
@@ -187,7 +188,7 @@ def gal(items, lab="화면 고르기"):
         else:
             f = (win if kind == "win" else ph)(g, alt, note, cls="fit swp")
         if len(it) > 5 and it[5]:
-            f = '<div class="swp alt2">' + f.replace(' swp"', '"', 1) + ph(it[5], alt, note, cls="fit").replace('<figure class="ph fit"', '<figure class="ph fit alt-ph"', 1) + "</div>"
+            f = '<div class="swp alt2">' + f.replace(' swp"', '"', 1) + ph(it[5], alt, None, cls="fit").replace('<figure class="ph fit"', '<figure class="ph fit alt-ph"', 1) + "</div>"
         out.append((b, f, ""))
     return sw(out, lab=lab)
 
